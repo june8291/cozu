@@ -16,6 +16,13 @@
 	const selectAllHide = document.getElementById("select-all-hide");
 	const bulkFeaturedForm = document.getElementById("bulk-featured-form");
 	const selectAllFeatured = document.getElementById("select-all-featured");
+	const managedCategoryFilter = document.getElementById("managed-category-filter");
+	const managedStyleFilter = document.getElementById("managed-style-filter");
+	const clearManagedFilters = document.getElementById("clear-managed-filters");
+	const managedPagination = document.getElementById("managed-product-pagination");
+	const managedPrevious = document.getElementById("managed-products-previous");
+	const managedNext = document.getElementById("managed-products-next");
+	const managedPageLabel = document.getElementById("managed-products-page");
 	const categoryFilter = document.getElementById("category-filter");
 	const styleFilter = document.getElementById("style-filter");
 	const clearFilters = document.getElementById("clear-product-filters");
@@ -29,6 +36,8 @@
 	let managedProducts = [];
 	let filterLevels = [];
 	let previewObjectUrls = [];
+	let managedPage = 1;
+	const managedPageSize = 10;
 
 	function imageSlider(urls, name, className) {
 		const slider = element("div", "image-slider " + className);
@@ -252,8 +261,15 @@
 
 	function renderManaged(products) {
 		managedList.replaceChildren();
-		const publishable = products.filter(product => product.status !== "published");
-		const hideable = products.filter(product => product.status === "published");
+		const category = managedCategoryFilter?.value || "";
+		const style = managedStyleFilter?.value || "";
+		const filteredProducts = products.filter(product => (!category || product.category === category)
+			&& (!style || product.style === style));
+		const pageCount = Math.max(1, Math.ceil(filteredProducts.length / managedPageSize));
+		managedPage = Math.min(managedPage, pageCount);
+		const pageProducts = filteredProducts.slice((managedPage - 1) * managedPageSize, managedPage * managedPageSize);
+		const publishable = pageProducts.filter(product => product.status !== "published");
+		const hideable = pageProducts.filter(product => product.status === "published");
 		bulkPublishForm.hidden = publishable.length === 0;
 		bulkHideForm.hidden = hideable.length === 0;
 		bulkFeaturedForm.hidden = hideable.length === 0;
@@ -263,11 +279,19 @@
 		selectAllHide.disabled = hideable.length === 0;
 		selectAllFeatured.checked = hideable.length > 0 && hideable.every(product => product.featured);
 		selectAllFeatured.disabled = hideable.length === 0;
-		if (!products.length) {
-			managedList.appendChild(element("p", "empty-catalogue", "You have not created any products yet."));
+		if (!filteredProducts.length) {
+			managedList.appendChild(element("p", "empty-catalogue", products.length
+				? "No products match these filters." : "You have not created any products yet."));
+			if (managedPagination) managedPagination.hidden = true;
 			return;
 		}
-		for (const product of products) {
+		if (managedPagination) {
+			managedPagination.hidden = filteredProducts.length <= managedPageSize;
+			managedPrevious.disabled = managedPage <= 1;
+			managedNext.disabled = managedPage >= pageCount;
+			managedPageLabel.textContent = "Page " + managedPage + " of " + pageCount + " (" + filteredProducts.length + " products)";
+		}
+		for (const product of pageProducts) {
 			const item = element("article", "managed-product");
 			const titleRow = element("div", "managed-product-title");
 			titleRow.append(element("h4", "", product.name));
@@ -306,10 +330,18 @@
 		}
 	}
 
+	function populateManagedFilters(categoryKey = "", styleKey = "") {
+		fillSelect(managedCategoryFilter, filterLevels, "All categories", categoryKey);
+		const category = filterLevels.find(item => item.key === managedCategoryFilter?.value);
+		fillSelect(managedStyleFilter, category?.styles || [], "All styles", styleKey);
+		if (managedStyleFilter) managedStyleFilter.disabled = !category;
+	}
+
 	window.addEventListener("product-filter-levels-updated", event => {
 		filterLevels = event.detail || [];
 		populatePublicFilters(categoryFilter?.value || "", styleFilter?.value || "");
 		populateProductFormFilters(productCategory?.value || "", productStyle?.value || "");
+		populateManagedFilters(managedCategoryFilter?.value || "", managedStyleFilter?.value || "");
 		applyFilters();
 		if (managedList) renderManaged(managedProducts);
 	});
@@ -322,8 +354,10 @@
 			"features-updated": "Home page product features updated.",
 			"select-products": "Select at least one draft or hidden product to publish.",
 			"select-hide": "Select at least one published product to hide.",
+			"invalid-picture": "The picture was rejected. Use a valid JPEG, PNG, or WebP image no larger than 5 MB.",
+			"upload-limit": "Tomcat rejected the upload size. Check the connector maxPostSize and multipart limits.",
 			failed: "The product could not be saved. Please try again.",
-			invalid: "Please check the product details and try again."
+			invalid: "Check the required product details, category/style selection, and session. Then try again."
 		};
 		status.textContent = messages[new URLSearchParams(location.search).get("status")] || "";
 		status.hidden = !status.textContent;
@@ -398,6 +432,27 @@
 		applyFilters();
 	});
 	if (styleFilter) styleFilter.addEventListener("change", applyFilters);
+	if (managedCategoryFilter) managedCategoryFilter.addEventListener("change", () => {
+		managedPage = 1;
+		populateManagedFilters(managedCategoryFilter.value);
+		renderManaged(managedProducts);
+	});
+	if (managedStyleFilter) managedStyleFilter.addEventListener("change", () => {
+		managedPage = 1;
+		renderManaged(managedProducts);
+	});
+	if (clearManagedFilters) clearManagedFilters.addEventListener("click", () => {
+		managedPage = 1;
+		populateManagedFilters();
+		renderManaged(managedProducts);
+	});
+	if (managedPrevious) managedPrevious.addEventListener("click", () => {
+		if (managedPage > 1) { managedPage--; renderManaged(managedProducts); }
+	});
+	if (managedNext) managedNext.addEventListener("click", () => {
+		managedPage++;
+		renderManaged(managedProducts);
+	});
 	if (productCategory) productCategory.addEventListener("change", () => populateProductFormFilters(productCategory.value));
 	if (clearFilters) clearFilters.addEventListener("click", () => {
 		populatePublicFilters();
@@ -421,6 +476,7 @@
 			filterLevels = data.filterLevels || [];
 			populatePublicFilters(categoryFilter?.value || "");
 			populateProductFormFilters();
+			populateManagedFilters();
 			const requestedProductId = new URLSearchParams(location.search).get("productId");
 			const requestedProduct = catalogue
 				? publishedProducts.find(product => String(product.id) === requestedProductId)

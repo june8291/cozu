@@ -98,6 +98,17 @@ public class UserDAO {
         }
     }
 
+    public String findFullName(String email) throws SQLException {
+        String sql = "SELECT full_name FROM users WHERE email = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, email.trim());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getString("full_name") : null;
+            }
+        }
+    }
+
     public boolean mustChangePassword(String email) throws SQLException {
         String sql = "SELECT must_change_password FROM users WHERE email = ?";
         try (Connection conn = DBConnection.getConnection();

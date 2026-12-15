@@ -77,10 +77,10 @@ public class ProductServlet extends HttpServlet {
             return;
         }
         if (!validCsrfToken(request)) {
+            getServletContext().log("Product request rejected because its session token was missing or expired.");
             response.sendRedirect("administrator.html?status=invalid");
             return;
         }
-
         String action = value(request, "action");
         try {
             boolean success;
@@ -140,10 +140,15 @@ public class ProductServlet extends HttpServlet {
                 default -> "saved";
             };
             response.sendRedirect(success ? "administrator.html?status=" + result : "administrator.html?status=failed");
+        } catch (InvalidPictureException e) {
+            getServletContext().log("Product picture was rejected: " + e.getMessage());
+            response.sendRedirect("administrator.html?status=invalid-picture");
         } catch (IllegalArgumentException e) {
+            getServletContext().log("Invalid product submission: " + e.getMessage());
             response.sendRedirect("administrator.html?status=invalid");
         } catch (IllegalStateException e) {
-            response.sendRedirect("administrator.html?status=invalid");
+            getServletContext().log("Product upload was rejected by the servlet container.", e);
+            response.sendRedirect("administrator.html?status=upload-limit");
         } catch (SQLException e) {
             getServletContext().log("Could not save product.", e);
             response.sendRedirect("administrator.html?status=failed");
@@ -167,18 +172,22 @@ public class ProductServlet extends HttpServlet {
         int monthlyCapacity = parseInt(request.getParameter("monthlyCapacity"), 0);
         List<ProductDAO.ProductImage> pictures = readPictures(request.getParts());
 
-        if (name.isBlank() || name.length() > 150 || category.isBlank() || category.length() > 100
-                || style.isBlank() || style.length() > 100 || !productFilterDAO.hasValidPair(category, style)
-                || footwearFunction.isBlank() || footwearFunction.length() > 4000
-                || materials.isBlank() || materials.length() > 2000 || careInstructions.isBlank()
-                || careInstructions.length() > 3000 || countryOrigin.isBlank() || countryOrigin.length() > 100
-                || manufacturedAndMarketedBy.isBlank() || manufacturedAndMarketedBy.length() > 200
-                || technology.isBlank() || technology.length() > 4000 || insole.isBlank() || insole.length() > 2000
-                || minimumOrderQuantity < 1 || monthlyCapacity < 0
-                || samplingLeadTime.isBlank() || samplingLeadTime.length() > 100
-                || bulkProductionLeadTime.isBlank() || bulkProductionLeadTime.length() > 100) {
-            throw new IllegalArgumentException("Invalid product data");
+        if (name.isBlank() || name.length() > 150) throw new IllegalArgumentException("Product name is blank or too long.");
+        if (category.isBlank() || style.isBlank() || category.length() > 100 || style.length() > 100
+                || !productFilterDAO.hasValidPair(category, style)) {
+            throw new IllegalArgumentException("Selected category and style are not a valid pair.");
         }
+        if (footwearFunction.isBlank() || footwearFunction.length() > 4000) throw new IllegalArgumentException("Footwear function is blank or too long.");
+        if (materials.isBlank() || materials.length() > 2000) throw new IllegalArgumentException("Materials are blank or too long.");
+        if (careInstructions.isBlank() || careInstructions.length() > 3000) throw new IllegalArgumentException("Care instructions are blank or too long.");
+        if (countryOrigin.isBlank() || countryOrigin.length() > 100) throw new IllegalArgumentException("Country of origin is blank or too long.");
+        if (manufacturedAndMarketedBy.isBlank() || manufacturedAndMarketedBy.length() > 200) throw new IllegalArgumentException("Manufacturer field is blank or too long.");
+        if (technology.isBlank() || technology.length() > 4000) throw new IllegalArgumentException("Technology is blank or too long.");
+        if (insole.isBlank() || insole.length() > 2000) throw new IllegalArgumentException("Insole is blank or too long.");
+        if (minimumOrderQuantity < 1) throw new IllegalArgumentException("Minimum order quantity must be at least one.");
+        if (monthlyCapacity < 0) throw new IllegalArgumentException("Monthly capacity cannot be negative.");
+        if (samplingLeadTime.isBlank() || samplingLeadTime.length() > 100) throw new IllegalArgumentException("Sampling lead time is blank or too long.");
+        if (bulkProductionLeadTime.isBlank() || bulkProductionLeadTime.length() > 100) throw new IllegalArgumentException("Bulk production lead time is blank or too long.");
         return new Product(0, name, category, style, footwearFunction, materials, careInstructions,
                 countryOrigin, manufacturedAndMarketedBy, technology, insole, minimumOrderQuantity,
                 samplingLeadTime, bulkProductionLeadTime, monthlyCapacity,
@@ -191,19 +200,27 @@ public class ProductServlet extends HttpServlet {
         List<ProductDAO.ProductImage> pictures = new ArrayList<>();
         for (Part part : parts) {
             if (!"pictures".equals(part.getName()) || part.getSize() == 0) continue;
-            if (pictures.size() >= 7) throw new IllegalArgumentException("Select no more than seven pictures");
-            if (part.getSize() > 5L * 1024 * 1024) throw new IllegalArgumentException("Picture is too large");
+            if (pictures.size() >= 7) throw new InvalidPictureException("Select no more than seven pictures.");
+            if (part.getSize() > 5L * 1024 * 1024) throw new InvalidPictureException("Each picture must be 5 MB or smaller.");
             byte[] data;
             try (var input = part.getInputStream()) {
                 data = input.readNBytes(5 * 1024 * 1024 + 1);
             }
             String contentType = detectImageType(data);
             if (data.length > 5 * 1024 * 1024 || contentType == null) {
-                throw new IllegalArgumentException("Picture contents do not match its image type");
+                throw new InvalidPictureException("The file must contain a valid JPEG, PNG, or WebP image.");
             }
             pictures.add(new ProductDAO.ProductImage(contentType, data));
         }
         return pictures;
+    }
+
+    private static class InvalidPictureException extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
+
+        private InvalidPictureException(String message) {
+            super(message);
+        }
     }
 
     private String detectImageType(byte[] data) {

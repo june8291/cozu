@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.regex.Pattern;
 
-import com.cozu.SmtpMailer;
+import com.cozu.ResendMailer;
 import com.cozu.UserDAO;
 
 import jakarta.servlet.annotation.WebServlet;
@@ -16,7 +16,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public class ForgotPasswordServlet extends HttpServlet {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private final UserDAO userDAO = new UserDAO();
-    private final SmtpMailer mailer = new SmtpMailer();
+    private final ResendMailer mailer = new ResendMailer();
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {

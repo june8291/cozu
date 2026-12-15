@@ -67,7 +67,9 @@ body {
 
 .nav-wrap nav {
 	display: flex;
-	gap: 34px
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 18px 30px
 }
 
 .nav-wrap nav a {
@@ -79,6 +81,21 @@ body {
 
 .nav-wrap nav a:hover, .nav-wrap nav a.active {
 	color: var(--green)
+}
+
+.account-welcome-bar {
+	background: var(--green);
+	color: #fff
+}
+
+.account-welcome-inner {
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: 4px 28px;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.6;
+	text-align: right
 }
 
 main {
@@ -348,7 +365,11 @@ h1, h2, h3 {
 	border-radius: 8px;
 	background: #f7f7f4;
 	overflow: hidden;
-	line-height: 0
+	line-height: normal
+}
+
+.featured-product-image-link {
+	display: block
 }
 
 .featured-product-image {
@@ -358,6 +379,12 @@ h1, h2, h3 {
 	object-fit: contain;
 	object-position: top center;
 	display: block
+}
+
+.featured-product-picture .image-slider-picture {
+	height: 440px;
+	max-height: none;
+	object-position: center
 }
 
 .featured-product-placeholder {
@@ -965,6 +992,97 @@ h1, h2, h3 {
 	font-size: 13px
 }
 
+.admin-product-tools-row {
+	display: grid;
+}
+
+#admin-products-panel {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(230px, .8fr);
+	gap: 20px;
+}
+
+#admin-products-panel[hidden] {
+	display: none;
+}
+
+#admin-products-panel > .add-product-button,
+#admin-products-panel > .managed-product-results {
+	grid-column: 1 / -1;
+}
+
+.managed-product-tools,
+.managed-product-filters {
+	padding: 20px;
+	background: #fff;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+}
+
+.managed-product-tools h3,
+.managed-product-filters h3,
+.managed-product-results h3 {
+	margin: 0 0 14px;
+	font: 700 20px Manrope, Arial, sans-serif;
+}
+
+.managed-product-filters label {
+	display: block;
+	margin: 14px 0 6px;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.managed-product-filters select,
+.admin-user-search {
+	width: 100%;
+	padding: 11px 12px;
+	border: 1px solid #dfe5dc;
+	border-radius: 6px;
+	background: #fff;
+	color: var(--ink);
+	font: 14px 'DM Sans', sans-serif;
+}
+
+.managed-product-filters .text-button {
+	margin-top: 14px;
+}
+
+.managed-product-results {
+	min-width: 0;
+}
+
+.admin-pagination {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	margin: 22px 0 8px;
+}
+
+.admin-pagination .button {
+	margin: 0;
+	padding: 9px 14px;
+	font-size: 13px;
+}
+
+.admin-pagination span {
+	color: var(--muted);
+	font-size: 14px;
+}
+
+.admin-user-search-label {
+	display: block;
+	margin: 16px 0 6px;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.admin-user-search {
+	max-width: 520px;
+	margin-bottom: 16px;
+}
+
 .select-all-label, .publish-checkbox-label {
 	display: inline-flex;
 	align-items: center;
@@ -1277,6 +1395,28 @@ footer {
 	gap: 14px;
 }
 
+.admin-messages-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 18px;
+	margin-bottom: 14px;
+}
+
+.admin-messages-toolbar h3 {
+	margin: 0 0 5px;
+}
+
+.admin-messages-toolbar p {
+	margin: 0;
+	color: var(--muted);
+}
+
+.admin-messages-toolbar .admin-message-actions {
+	flex-shrink: 0;
+	margin: 0;
+}
+
 .admin-message-heading h4 {
 	margin: 0;
 	font: 700 18px Manrope, Arial, sans-serif;
@@ -1417,8 +1557,12 @@ footer {
 		align-items: flex-start;
 		flex-direction: column
 	}
+	.account-welcome-inner {
+		padding-right: 20px;
+		padding-left: 20px
+	}
 	.nav-wrap nav {
-		gap: 22px
+		gap: 12px 22px
 	}
 	.hero {
 		grid-template-columns: 1fr;
@@ -1480,6 +1624,20 @@ footer {
 	.admin-user-form {
 		grid-template-columns: 1fr;
 	}
+	#admin-products-panel {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	#admin-products-panel > .add-product-button,
+	#admin-products-panel > .managed-product-results {
+		grid-column: auto;
+	}
+	.admin-messages-toolbar {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+	.admin-messages-toolbar .admin-message-actions {
+		align-items: flex-start;
+	}
 	.admin-user-actions {
 		grid-column: auto;
 		align-items: flex-start;
@@ -1511,6 +1669,9 @@ footer {
 	.featured-product-picture,
 	.featured-product-image {
 		max-height: 420px
+	}
+	.featured-product-picture .image-slider-picture {
+		height: 360px
 	}
 	.featured-product-placeholder {
 		min-height: 220px

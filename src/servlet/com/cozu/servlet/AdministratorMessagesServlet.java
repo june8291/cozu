@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 import com.cozu.ContactDAO;
 import com.cozu.ContactDAO.AdminMessage;
-import com.cozu.SmtpMailer;
+import com.cozu.ResendMailer;
 
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -25,7 +25,7 @@ public class AdministratorMessagesServlet extends HttpServlet {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$");
     private final ContactDAO contactDAO = new ContactDAO();
-    private final SmtpMailer mailer = new SmtpMailer();
+    private final ResendMailer mailer = new ResendMailer();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -137,10 +137,12 @@ public class AdministratorMessagesServlet extends HttpServlet {
         }
         try {
             mailer.sendAdminContactMessages(recipient, body.toString());
-            writeResult(response, HttpServletResponse.SC_OK, "sent", "Selected messages were emailed to " + recipient + ".");
+            String countLabel = messages.size() == 1 ? "1 selected message" : messages.size() + " selected messages";
+            writeResult(response, HttpServletResponse.SC_OK, "sent",
+                    "One email containing " + countLabel + " was sent to " + recipient + ".");
         } catch (IOException | IllegalArgumentException | IllegalStateException e) {
             getServletContext().log("Could not send selected public messages.", e);
-            writeResult(response, HttpServletResponse.SC_BAD_GATEWAY, "email-failed", "The email could not be sent. Check Gmail SMTP configuration and try again.");
+            writeResult(response, HttpServletResponse.SC_BAD_GATEWAY, "email-failed", "The email could not be sent. Check the Resend API key, sender address, and domain verification.");
         }
     }
 

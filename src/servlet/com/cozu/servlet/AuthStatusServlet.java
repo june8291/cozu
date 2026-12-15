@@ -22,20 +22,45 @@ public class AuthStatusServlet extends HttpServlet {
         boolean authenticated = account instanceof String;
         boolean administrator = false;
         boolean mustChangePassword = false;
+        String fullName = null;
         if (authenticated) {
             try {
                 administrator = userDAO.isAdministrator((String) account);
                 mustChangePassword = userDAO.mustChangePassword((String) account);
+                fullName = userDAO.findFullName((String) account);
                 session.setAttribute("role", administrator ? "admin" : "user");
                 session.setAttribute("mustChangePassword", mustChangePassword);
             } catch (SQLException e) {
                 getServletContext().log("Could not refresh account permissions.", e);
             }
         }
-        response.setContentType("text/plain; charset=UTF-8");
-        response.setHeader("Cache-Control", "no-store");
-        response.getWriter().write(!authenticated ? "anonymous"
+        String status = !authenticated ? "anonymous"
                 : mustChangePassword ? "password-change-required"
-                : administrator ? "administrator" : "authenticated");
+                : administrator ? "administrator" : "authenticated";
+        response.setContentType("application/json; charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+        response.getWriter().write("{\"status\":\"" + status + "\",\"fullName\":"
+                + (fullName == null ? "null" : quote(fullName)) + "}");
+    }
+
+    private String quote(String value) {
+        StringBuilder json = new StringBuilder("\"");
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '"' -> json.append("\\\"");
+                case '\\' -> json.append("\\\\");
+                case '\b' -> json.append("\\b");
+                case '\f' -> json.append("\\f");
+                case '\n' -> json.append("\\n");
+                case '\r' -> json.append("\\r");
+                case '\t' -> json.append("\\t");
+                default -> {
+                    if (c < 0x20) json.append(String.format("\\u%04x", (int) c));
+                    else json.append(c);
+                }
+            }
+        }
+        return json.append('"').toString();
     }
 }

@@ -14,6 +14,43 @@
 		return "product.html?productId=" + encodeURIComponent(product.id);
 	}
 
+	function imageSlider(product, urls) {
+		const slider = el("div", "image-slider featured-product-picture");
+		const link = el("a", "featured-product-image-link");
+		link.href = productLink(product);
+		const image = el("img", "image-slider-picture featured-product-image");
+		image.alt = product.name;
+		image.loading = "lazy";
+		link.appendChild(image);
+		const controls = el("div", "image-slider-controls");
+		const previous = el("button", "image-slider-arrow", "‹");
+		previous.type = "button";
+		previous.setAttribute("aria-label", "Previous product image");
+		const count = el("span", "image-slider-count");
+		const next = el("button", "image-slider-arrow", "›");
+		next.type = "button";
+		next.setAttribute("aria-label", "Next product image");
+		let current = 0;
+		const show = () => {
+			image.src = urls[current];
+			count.textContent = (current + 1) + " / " + urls.length;
+			previous.disabled = urls.length < 2;
+			next.disabled = urls.length < 2;
+		};
+		previous.addEventListener("click", () => {
+			current = (current + urls.length - 1) % urls.length;
+			show();
+		});
+		next.addEventListener("click", () => {
+			current = (current + 1) % urls.length;
+			show();
+		});
+		controls.append(previous, count, next);
+		slider.append(link, controls);
+		show();
+		return slider;
+	}
+
 	function renderProduct(product) {
 		const article = el("article", "featured-product");
 		const description = el("div", "featured-product-description");
@@ -31,15 +68,9 @@
 		const button = el("a", "shop-button", "View product details");
 		button.href = productLink(product);
 		description.appendChild(button);
-		if (product.pictureUrl) {
-			const imageLink = el("a", "featured-product-picture");
-			imageLink.href = productLink(product);
-			const image = el("img", "featured-product-image");
-			image.src = product.pictureUrl;
-			image.alt = product.name;
-			image.loading = "lazy";
-			imageLink.appendChild(image);
-			article.appendChild(imageLink);
+		const pictureUrls = product.pictureUrls || (product.pictureUrl ? [product.pictureUrl] : []);
+		if (pictureUrls.length) {
+			article.appendChild(imageSlider(product, pictureUrls));
 		} else {
 			article.appendChild(el("div", "featured-product-picture featured-product-placeholder", "COZU"));
 		}

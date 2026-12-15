@@ -6,9 +6,25 @@
 	const emailInput = document.getElementById("notification-email");
 	const saveButton = document.getElementById("save-message-statuses");
 	const sendButton = document.getElementById("send-selected-messages");
+	const pagination = document.getElementById("admin-messages-pagination");
+	const previousPage = document.getElementById("admin-messages-previous");
+	const nextPage = document.getElementById("admin-messages-next");
+	const pageLabel = document.getElementById("admin-messages-page");
 	if (!list || !messageStatus || !emailStatus || !emailForm || !emailInput || !saveButton || !sendButton) return;
 
 	let csrfToken = "";
+	let messages = [];
+	let currentPage = 1;
+	const pageSize = 10;
+	const processedStates = new Map();
+	const selectedMessages = new Set();
+	const sendButtonLabel = sendButton.textContent;
+
+	function updateSendButtonLabel() {
+		sendButton.textContent = selectedMessages.size
+			? sendButtonLabel + " (" + selectedMessages.size + ")"
+			: sendButtonLabel;
+	}
 
 	function showStatus(target, message, isError = false) {
 		target.textContent = message;
@@ -50,12 +66,41 @@
 		const controls = document.createElement("div");
 		controls.className = "admin-message-controls";
 		controls.append(
-			checkbox("Processed", "processed-message-checkbox", message.processed, message.id),
-			checkbox("Select to email", "send-message-checkbox", false, message.id)
+			checkbox("Processed", "processed-message-checkbox", processedStates.get(String(message.id)), message.id),
+			checkbox("Select to email", "send-message-checkbox", selectedMessages.has(String(message.id)), message.id)
 		);
+		controls.querySelector(".processed-message-checkbox").addEventListener("change", event => {
+			processedStates.set(String(message.id), event.currentTarget.checked);
+		});
+		controls.querySelector(".send-message-checkbox").addEventListener("change", event => {
+			if (event.currentTarget.checked) selectedMessages.add(String(message.id));
+			else selectedMessages.delete(String(message.id));
+			updateSendButtonLabel();
+		});
 		card.append(heading, contact, body, controls);
 		return card;
 	}
+
+	function renderMessages() {
+		const pageCount = Math.max(1, Math.ceil(messages.length / pageSize));
+		currentPage = Math.min(currentPage, pageCount);
+		list.replaceChildren();
+		if (!messages.length) {
+			const empty = document.createElement("p");
+			empty.className = "empty-catalogue";
+			empty.textContent = "There are no public messages yet.";
+			list.appendChild(empty);
+		}
+		messages.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+			.forEach(message => list.appendChild(renderMessage(message)));
+		pagination.hidden = messages.length <= pageSize;
+		previousPage.disabled = currentPage <= 1;
+		nextPage.disabled = currentPage >= pageCount;
+		pageLabel.textContent = "Page " + currentPage + " of " + pageCount + " (" + messages.length + " messages)";
+	}
+
+	previousPage.addEventListener("click", () => { if (currentPage > 1) { currentPage--; renderMessages(); } });
+	nextPage.addEventListener("click", () => { currentPage++; renderMessages(); });
 
 	function post(parameters) {
 		parameters.set("csrfToken", csrfToken);
@@ -74,29 +119,32 @@
 
 	saveButton.addEventListener("click", () => {
 		const parameters = new URLSearchParams({ action: "save-processed" });
-		const statuses = list.querySelectorAll(".processed-message-checkbox");
-		if (!statuses.length) {
+		if (!messages.length) {
 			showStatus(messageStatus, "There are no messages to update.", true);
 			return;
 		}
-		statuses.forEach(input => {
-			parameters.append("id", input.dataset.messageId);
-			parameters.append("processed", String(input.checked));
+		messages.forEach(message => {
+			parameters.append("id", String(message.id));
+			parameters.append("processed", String(processedStates.get(String(message.id))));
 		});
 		post(parameters).then(data => showStatus(messageStatus, data.message))
 			.catch(error => showStatus(messageStatus, error.message, true));
 	});
 
 	sendButton.addEventListener("click", () => {
-		const selected = list.querySelectorAll(".send-message-checkbox:checked");
-		if (!selected.length) {
+		if (!selectedMessages.size) {
 			showStatus(messageStatus, "Select at least one message to email.", true);
 			return;
 		}
 		const parameters = new URLSearchParams({ action: "send-selected" });
-		selected.forEach(input => parameters.append("id", input.dataset.messageId));
+		selectedMessages.forEach(id => parameters.append("id", id));
 		sendButton.disabled = true;
-		post(parameters).then(data => showStatus(messageStatus, data.message))
+		post(parameters).then(data => {
+			showStatus(messageStatus, data.message);
+			selectedMessages.clear();
+			updateSendButtonLabel();
+			renderMessages();
+		})
 			.catch(error => showStatus(messageStatus, error.message, true))
 			.finally(() => sendButton.disabled = false);
 	});
@@ -119,15 +167,9 @@
 		.then(data => {
 			csrfToken = data.csrfToken || "";
 			emailInput.value = data.recipientEmail || "";
-			list.replaceChildren();
-			if (!data.messages || data.messages.length === 0) {
-				const empty = document.createElement("p");
-				empty.className = "empty-catalogue";
-				empty.textContent = "There are no public messages yet.";
-				list.appendChild(empty);
-				return;
-			}
-			data.messages.forEach(message => list.appendChild(renderMessage(message)));
+			messages = data.messages || [];
+			messages.forEach(message => processedStates.set(String(message.id), Boolean(message.processed)));
+			renderMessages();
 		})
 		.catch(error => {
 			const message = document.createElement("p");

@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home | COZU Footwear</title>
-<link rel="stylesheet" href="css/styles.css">
-<script src="js/site-nav.js?v=20261207-2" defer></script>
+<link rel="stylesheet" href="css/styles.css?v=20261214-3">
+<script src="js/site-nav.js?v=20261214-3" defer></script>
 </head>
 <body>
 	<header class="site-header">
@@ -13,10 +13,9 @@
 			<a class="brand" href="index.html"><span class="brand-mark">C</span>
 				COZU Footwear</a>
 			<nav data-auth-nav aria-label="Main navigation">
-				<a href="login.html">Login</a>
 				<a href="index.html">Home</a><a href="about.html">About</a><a
 					href="product.html">Products &amp; Capabilities</a><a class="active"
-					href="contact.html">Contact</a>
+					href="contact.html">Contact</a><a href="login.html">Login</a>
 			</nav>
 		</div>
 	</header>
@@ -75,7 +74,7 @@
 					for="mobile">Handphone No.</label><input id="mobile" name="mobile"
 					type="text" placeholder="XXX-XXXXXXX" required maxlength="150">
 				<label for="message">Message</label>
-				<textarea id="message" name="message" rows="5"
+				<textarea id="message" name="message" rows="10"
 					placeholder="Tell us a little about your enquiry..." required
 					maxlength="5000"></textarea>
 				<button class="button" type="submit">
@@ -92,6 +91,7 @@
 	<script>
 		const statuses = {
 			saved: "Your message has been received. Our team will follow up with you.",
+			"email-failed": "Your message was saved, but the email notification could not be sent. Our team can still review it in the administrator message list.",
 			failed: "We could not save your message. Please try again later.",
 			invalid: "Please complete all fields with valid information."
 		};

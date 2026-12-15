@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 import com.cozu.UserDAO;
 import com.cozu.UserDAO.ManagedUser;
-import com.cozu.SmtpMailer;
+import com.cozu.ResendMailer;
 
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -24,7 +24,7 @@ public class AdministratorUsersServlet extends HttpServlet {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private final UserDAO userDAO = new UserDAO();
-    private final SmtpMailer mailer = new SmtpMailer();
+    private final ResendMailer mailer = new ResendMailer();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {

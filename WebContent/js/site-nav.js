@@ -21,11 +21,12 @@
 	}
 
 	fetch("auth-status", { credentials: "same-origin", cache: "no-store" })
-		.then(response => response.ok ? response.text() : Promise.reject())
-		.then(status => {
-			const authStatus = status.trim();
+		.then(response => response.ok ? response.json() : Promise.reject())
+		.then(data => {
+			const authStatus = data.status;
 			const currentPage = location.pathname.split("/").pop() || "index.html";
 			if (authStatus === "password-change-required") {
+				addWelcomeBar(data.fullName);
 				if (!location.pathname.endsWith("/change-password")) {
 					location.assign("change-password");
 					return;
@@ -37,15 +38,29 @@
 			const signedIn = authStatus === "authenticated" || authStatus === "administrator";
 			const isAdministrator = authStatus === "administrator";
 			nav.replaceChildren();
-			if (!signedIn) {
-				addLink("Login", "login.html", currentPage === "login.html");
-			}
-
 			for (const [label, href] of sharedLinks) {
 				addLink(label, href, currentPage === href);
 			}
 			if (isAdministrator) addLink("Administrator", "administrator.html", currentPage === "administrator.html");
-			if (signedIn) addLink("Logout", "logout");
+			if (signedIn) {
+				addWelcomeBar(data.fullName);
+				addLink("Logout", "logout");
+			} else {
+				addLink("Login", "login.html", currentPage === "login.html");
+			}
 		})
 		.catch(() => {});
+
+	function addWelcomeBar(fullName) {
+		if (!fullName) return;
+		const header = document.querySelector(".site-header");
+		if (!header) return;
+		const bar = document.createElement("div");
+		bar.className = "account-welcome-bar";
+		const inner = document.createElement("div");
+		inner.className = "account-welcome-inner";
+		inner.textContent = "Welcome, " + fullName;
+		bar.appendChild(inner);
+		header.before(bar);
+	}
 })();

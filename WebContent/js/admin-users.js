@@ -1,5 +1,10 @@
 (() => {
 	const list = document.getElementById("admin-users-list");
+	const searchInput = document.getElementById("admin-user-search");
+	const pagination = document.getElementById("admin-users-pagination");
+	const previousPage = document.getElementById("admin-users-previous");
+	const nextPage = document.getElementById("admin-users-next");
+	const pageLabel = document.getElementById("admin-users-page");
 	const status = document.getElementById("users-status");
 	const productsPanel = document.getElementById("admin-products-panel");
 	const usersPanel = document.getElementById("admin-users-panel");
@@ -15,12 +20,15 @@
 		|| !messagesPanel || !emailPanel || !messagesTab || !emailTab || !filtersPanel || !filtersTab) return;
 
 	let csrfToken = "";
+	let users = [];
+	let currentPage = 1;
+	const pageSize = 10;
 	const query = new URLSearchParams(location.search);
 	const messages = {
 		saved: "User details saved.",
 		deleted: "User account deleted.",
 		"password-sent": "A temporary password was emailed to the user. They must change it after signing in.",
-		"email-failed": "The password was not reset because the email could not be sent. Check Gmail SMTP configuration.",
+		"email-failed": "The password was not reset because the email could not be sent. Check the Resend API key, sender address, and domain verification.",
 		protected: "The administrator account cannot be changed or deleted.",
 		invalid: "Please check the name and email address and try again.",
 		failed: "The requested user account change could not be completed. Check database setup and try again."
@@ -140,8 +148,33 @@
 		}
 		form.appendChild(buttons);
 		card.appendChild(form);
-		list.appendChild(card);
+		return card;
 	}
+
+	function renderUsers() {
+		const term = searchInput.value.trim().toLocaleLowerCase();
+		const matchingUsers = users.filter(user => (user.fullName || "").toLocaleLowerCase().includes(term)
+			|| (user.email || "").toLocaleLowerCase().includes(term));
+		const pageCount = Math.max(1, Math.ceil(matchingUsers.length / pageSize));
+		currentPage = Math.min(currentPage, pageCount);
+		list.replaceChildren();
+		if (!matchingUsers.length) {
+			const empty = document.createElement("p");
+			empty.className = "empty-catalogue";
+			empty.textContent = users.length ? "No user accounts match this search." : "There are no user accounts.";
+			list.appendChild(empty);
+		}
+		matchingUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+			.forEach(user => list.appendChild(renderUser(user)));
+		pagination.hidden = matchingUsers.length <= pageSize;
+		previousPage.disabled = currentPage <= 1;
+		nextPage.disabled = currentPage >= pageCount;
+		pageLabel.textContent = "Page " + currentPage + " of " + pageCount + " (" + matchingUsers.length + " accounts)";
+	}
+
+	searchInput.addEventListener("input", () => { currentPage = 1; renderUsers(); });
+	previousPage.addEventListener("click", () => { if (currentPage > 1) { currentPage--; renderUsers(); } });
+	nextPage.addEventListener("click", () => { currentPage++; renderUsers(); });
 
 	fetch("administrator-users", { credentials: "same-origin", cache: "no-store" })
 		.then(response => {
@@ -150,15 +183,8 @@
 		})
 		.then(data => {
 			csrfToken = data.csrfToken || "";
-			list.replaceChildren();
-			if (!data.users || data.users.length === 0) {
-				const empty = document.createElement("p");
-				empty.className = "empty-catalogue";
-				empty.textContent = "There are no user accounts.";
-				list.appendChild(empty);
-				return;
-			}
-			data.users.forEach(renderUser);
+			users = data.users || [];
+			renderUsers();
 		})
 		.catch(() => {
 			const error = document.createElement("p");

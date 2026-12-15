@@ -1,9 +1,11 @@
 package com.cozu.servlet;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.regex.Pattern;
 
 import com.cozu.ContactDAO;
+import com.cozu.ResendMailer;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -15,6 +17,7 @@ import jakarta.servlet.http.HttpServletResponse;
 public class ContactServlet extends HttpServlet {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$");
     private final ContactDAO contactDAO = new ContactDAO();
+    private final ResendMailer mailer = new ResendMailer();
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -41,6 +44,16 @@ public class ContactServlet extends HttpServlet {
                 contactNo, mobileNo, message);
         if (!saved) {
             response.sendRedirect("contact.html?status=failed");
+            return;
+        }
+
+        try {
+            String recipient = contactDAO.getNotificationEmail();
+            mailer.sendContactMessage(recipient, name, companyName, email,
+                    contactNo, mobileNo, message);
+        } catch (SQLException | IOException | IllegalArgumentException | IllegalStateException e) {
+            getServletContext().log("Contact message was saved, but its notification email could not be sent.", e);
+            response.sendRedirect("contact.html?status=email-failed");
             return;
         }
 
